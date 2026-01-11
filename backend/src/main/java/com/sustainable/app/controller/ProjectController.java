@@ -79,4 +79,9 @@ public class ProjectController {
         response.put("profile", profile);
         return ResponseEntity.ok(response);
     }
+
+    @GetMapping("/{projectId}/members")
+    public ResponseEntity<List<Map<String, Object>>> getProjectMembers(@PathVariable Long projectId) {
+        return ResponseEntity.ok(projectService.getProjectEnrolledUsers(projectId));
+    }
 }

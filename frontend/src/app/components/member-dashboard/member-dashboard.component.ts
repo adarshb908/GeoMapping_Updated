@@ -107,8 +107,8 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
               <button 
                 class="btn-3d btn-enroll" 
                 (click)="enrollInProject(project)"
-                [disabled]="isEnrolled(project.id!) || enrolling === project.id">
-                {{ isEnrolled(project.id!) ? '✓ Enrolled' : (enrolling === project.id ? 'Enrolling...' : 'Enroll & Earn Points') }}
+                [disabled]="isEnrolled(project.id!)">
+                {{ isEnrolled(project.id!) ? '✓ Enrolled' : 'Enroll & Earn Points' }}
               </button>
             </div>
           </div>
@@ -399,23 +399,46 @@ export class MemberDashboardComponent implements OnInit {
   }
 
   enrollInProject(project: Project) {
-    if (!this.currentUser?.id || !project.id) return;
+    if (!this.currentUser?.id || !project.id || this.isEnrolled(project.id)) return;
 
-    this.enrolling = project.id;
-    this.api.enrollInProject(project.id, this.currentUser.id).subscribe({
-      next: () => {
-        this.enrolledProjectIds.add(project.id!);
+    const projectId = project.id;
+    const pointsToAdd = project.rewardPoints || 0;
 
-        // REACTIVE UPDATE: This will immediately update the screen via api.user$ subscription
-        const newPoints = (this.currentUser?.rewardPoints || 0) + (project.rewardPoints || 0);
-        this.api.updateUser({ rewardPoints: newPoints });
+    // Save previous state for rollback
+    const prevPoints = this.currentUser.rewardPoints || 0;
+    const prevEnrollments = [...this.enrollments];
+    const prevProjectIds = new Set(this.enrolledProjectIds);
 
-        this.enrolling = null;
-        // loadData is now cleaner as getMemberFullDetails also triggers updateUser
-        this.loadData();
+    // OPTIMISTIC UPDATE: Update UI immediately
+    this.enrolledProjectIds.add(projectId);
+    this.enrollments.push({
+      projectId: projectId,
+      memberId: this.currentUser.id,
+      pointsEarned: pointsToAdd,
+      enrolledAt: new Date().toISOString()
+    });
+
+    // Update user points in the global state immediately
+    this.api.updateUser({ rewardPoints: prevPoints + pointsToAdd });
+
+    // Backend call
+    this.api.enrollInProject(projectId, this.currentUser.id).subscribe({
+      next: (actualEnrollment) => {
+        // Optionally update the mock enrollment with real DB data
+        const idx = this.enrollments.findIndex(e => e.projectId === projectId);
+        if (idx !== -1) {
+          this.enrollments[idx] = actualEnrollment;
+        }
       },
-      error: () => {
-        this.enrolling = null;
+      error: (err) => {
+        console.error('Enrollment failed:', err);
+        // ROLLBACK: Revert to previous state
+        this.enrolledProjectIds = prevProjectIds;
+        this.enrollments = prevEnrollments;
+        this.api.updateUser({ rewardPoints: prevPoints });
+
+        // Brief alert to user
+        alert(err.error || 'Failed to enroll. Please try again.');
       }
     });
   }

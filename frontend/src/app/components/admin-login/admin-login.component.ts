@@ -5,10 +5,10 @@ import { Router, RouterModule } from '@angular/router';
 import { ApiService } from '../../services/api.service';
 
 @Component({
-    selector: 'app-admin-login',
-    standalone: true,
-    imports: [CommonModule, FormsModule, RouterModule],
-    template: `
+  selector: 'app-admin-login',
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterModule],
+  template: `
     <div class="auth-container">
       <div class="auth-card card-3d">
         <div class="auth-header">
@@ -29,6 +29,7 @@ import { ApiService } from '../../services/api.service';
             <input type="password" [(ngModel)]="password" name="password" placeholder="Enter password" required>
           </div>
           <button type="submit" class="btn-3d btn-admin btn-full" [disabled]="loading">
+            <span *ngIf="loading" class="spinner"></span>
             {{ loading ? 'Logging in...' : 'Login' }}
           </button>
         </form>
@@ -37,7 +38,7 @@ import { ApiService } from '../../services/api.service';
       </div>
     </div>
   `,
-    styles: [`
+  styles: [`
     .auth-container {
       min-height: 100vh;
       display: flex;
@@ -105,31 +106,45 @@ import { ApiService } from '../../services/api.service';
       text-decoration: none;
       font-size: 0.85rem;
     }
+    .spinner {
+      display: inline-block;
+      width: 1rem;
+      height: 1rem;
+      border: 2px solid rgba(0,0,0,0.3);
+      border-radius: 50%;
+      border-top-color: #000;
+      animation: spin 1s ease-in-out infinite;
+      margin-right: 0.5rem;
+      vertical-align: middle;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
     .back-link:hover {
       color: #94a3b8;
     }
   `]
 })
 export class AdminLoginComponent {
-    username = '';
-    password = '';
-    error = '';
-    loading = false;
+  username = '';
+  password = '';
+  error = '';
+  loading = false;
 
-    constructor(private api: ApiService, private router: Router) { }
+  constructor(private api: ApiService, private router: Router) { }
 
-    onSubmit() {
-        this.loading = true;
-        this.error = '';
+  onSubmit() {
+    this.loading = true;
+    this.error = '';
 
-        this.api.login(this.username, this.password, 'ADMIN').subscribe({
-            next: () => {
-                this.router.navigate(['/admin']);
-            },
-            error: () => {
-                this.error = 'Invalid credentials';
-                this.loading = false;
-            }
-        });
-    }
+    this.api.login(this.username, this.password, 'ADMIN').subscribe({
+      next: () => {
+        this.router.navigate(['/admin']);
+      },
+      error: () => {
+        this.error = 'Invalid credentials';
+        this.loading = false;
+      }
+    });
+  }
 }

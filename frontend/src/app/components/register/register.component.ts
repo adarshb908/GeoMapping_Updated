@@ -55,7 +55,7 @@ import { ApiService, User } from '../../services/api.service';
           <button type="submit" class="btn-3d btn-full" [disabled]="loading"
                   [style.background]="role === 'MEMBER' ? 'linear-gradient(135deg, #60a5fa, #3b82f6)' : ''"
                   [style.color]="role === 'MEMBER' ? 'white' : ''">
-            {{ loading ? 'Creating Account...' : 'Register' }}
+            {{ redirecting ? 'Redirecting...' : (loading ? 'Creating Account...' : 'Register') }}
           </button>
         </form>
 
@@ -204,6 +204,7 @@ export class RegisterComponent implements OnInit {
   error = '';
   success = '';
   loading = false;
+  redirecting = false;
 
   constructor(
     private api: ApiService,
@@ -241,9 +242,11 @@ export class RegisterComponent implements OnInit {
     this.api.register(this.user).subscribe({
       next: () => {
         this.success = 'Registration successful! Redirecting to login...';
+        this.redirecting = true;
+        // Keep loading=true to prevent re-submission, but we could update UI state if needed
         setTimeout(() => {
           this.router.navigate([this.role === 'ORGANIZER' ? '/organizer-login' : '/member-login']);
-        }, 2000);
+        }, 1000); // Reduced from 2000ms to 1000ms
       },
       error: (err) => {
         this.error = err.error?.error || 'Registration failed. Please check your data.';

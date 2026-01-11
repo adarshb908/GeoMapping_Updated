@@ -139,4 +139,7 @@ export class ApiService {
       })
     );
   }
+  getProjectMembers(projectId: number): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/projects/${projectId}/members`);
+  }
 }

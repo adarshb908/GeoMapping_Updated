@@ -55,10 +55,11 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
             </div>
 
             <button type="submit" class="btn-3d btn-submit" [disabled]="submitting">
-              {{ submitting ? 'Launching...' : '🚀 Launch Project Now' }}
+              {{ submitting ? 'Processing...' : '🚀 Launch Project Now' }}
             </button>
           </form>
 
+          <div *ngIf="errorMsg" class="error-msg">{{ errorMsg }}</div>
           <div *ngIf="successMsg" class="success-msg">{{ successMsg }}</div>
         </div>
 
@@ -68,12 +69,16 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
           <div class="projects-section">
             <h3>📁 My Projects</h3>
             
-            <div *ngIf="myProjects.length === 0" class="empty-state">
+            <div *ngIf="loadingProjects" class="loading-state">
+              <div class="spinner"></div> Loading your projects...
+            </div>
+
+            <div *ngIf="!loadingProjects && myProjects.length === 0" class="empty-state">
               No projects yet. Create your first project!
             </div>
 
-            <div class="projects-list">
-              <div *ngFor="let project of myProjects" class="project-card card-3d">
+            <div class="projects-list" *ngIf="!loadingProjects && myProjects.length > 0">
+              <div *ngFor="let project of myProjects" class="project-card card-3d" [class.temp-item]="!project.id">
                 <div class="project-header">
                   <h4>{{ project.name }}</h4>
                   <span class="status-badge" [ngClass]="project.status?.toLowerCase()">{{ project.status }}</span>
@@ -87,6 +92,35 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
                   Lat: {{ project.latitude?.toFixed(4) }}, Lng: {{ project.longitude?.toFixed(4) }}
                 </div>
                 
+                <div class="project-actions">
+                  <button class="btn-members" 
+                          (click)="project.id && toggleMembers(project.id)" 
+                          [disabled]="!project.id"
+                          [style.opacity]="!project.id ? '0.5' : '1'">
+                    👥 {{ viewingMembers === project.id ? 'Hide Members' : 'View Members' }}
+                  </button>
+                </div>
+
+                <!-- Members List Dropdown -->
+                <div *ngIf="viewingMembers === project.id" class="members-dropdown">
+                  <div *ngIf="loadingMembers" class="loading-text">Loading members...</div>
+                  
+                  <div *ngIf="!loadingMembers && enrolledMembers.length === 0" class="no-members">
+                    No members enrolled yet.
+                  </div>
+
+                  <div *ngIf="!loadingMembers && enrolledMembers.length > 0" class="members-list-scroll">
+                    <div *ngFor="let m of enrolledMembers" class="member-item">
+                      <div class="member-avatar">{{ m.name.charAt(0) }}</div>
+                      <div class="member-info">
+                        <span class="member-name">{{ m.name }}</span>
+                        <span class="member-email">{{ m.email }}</span>
+                      </div>
+                      <span class="member-date">{{ m.enrolledAt | date:'shortDate' }}</span>
+                    </div>
+                  </div>
+                </div>
+
                 <!-- Simple Map Preview -->
                 <div class="map-preview">
                   <iframe 
@@ -101,38 +135,6 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
             </div>
           </div>
 
-          <!-- All Available Projects -->
-          <div class="projects-section" style="margin-top: 2.5rem;">
-            <h3>🌍 All Available Projects</h3>
-            
-            <div *ngIf="allProjects.length === 0" class="empty-state">
-              No other projects available yet.
-            </div>
-
-            <div class="projects-grid-horizontal">
-              <div *ngFor="let project of allProjects" class="project-card card-3d">
-                <div class="project-header">
-                  <h4>{{ project.name }}</h4>
-                  <span class="reward-tag">🎁 {{ project.rewardPoints }} pts</span>
-                </div>
-                <p class="project-desc">{{ project.description }}</p>
-                <div class="project-meta">
-                  <span>👤 {{ project.organizerName || 'Other Organizer' }}</span>
-                  <span>📍 {{ project.location || 'Location' }}</span>
-                </div>
-                
-                <div class="map-preview">
-                  <iframe 
-                    [src]="getMapUrl(project)" 
-                    width="100%" 
-                    height="100" 
-                    style="border:0; border-radius: 0.5rem;" 
-                    loading="lazy">
-                  </iframe>
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </div>
@@ -211,6 +213,10 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
       font-weight: 600;
       cursor: pointer;
     }
+    .btn-submit:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
     .success-msg {
       margin-top: 1rem;
       padding: 0.75rem;
@@ -218,6 +224,15 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
       color: #4ade80;
       border-radius: 0.5rem;
       text-align: center;
+    }
+    .error-msg {
+      margin-top: 1rem;
+      padding: 0.75rem;
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border-radius: 0.5rem;
+      text-align: center;
+      border: 1px solid rgba(239, 68, 68, 0.2);
     }
     .projects-section h3 {
       margin-top: 0;
@@ -232,19 +247,35 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
       border-radius: 1rem;
       border: 1px dashed rgba(255,255,255,0.1);
     }
+    .loading-state {
+      text-align: center;
+      padding: 3rem;
+      color: #94a3b8;
+    }
+    .spinner {
+      display: inline-block;
+      width: 1.5rem;
+      height: 1.5rem;
+      border: 3px solid rgba(255,255,255,0.1);
+      border-radius: 50%;
+      border-top-color: #60a5fa;
+      animation: spin 1s ease-in-out infinite;
+      vertical-align: middle;
+      margin-right: 0.5rem;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
     .projects-list {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
       gap: 1rem;
     }
-    .projects-grid-horizontal {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 1rem;
-    }
     .project-card {
       padding: 1.25rem;
       background: rgba(255,255,255,0.03);
+    }
+    .project-card.temp-item {
+      opacity: 0.7;
+      border: 1px dashed #4ade80;
     }
     .project-header {
       display: flex;
@@ -266,14 +297,6 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
     }
     .status-badge.pending { background: rgba(251, 191, 36, 0.2); color: #fbbf24; }
     .status-badge.approved { background: rgba(74, 222, 128, 0.2); color: #4ade80; }
-    .reward-tag {
-      background: rgba(96, 165, 250, 0.15);
-      color: #60a5fa;
-      padding: 0.2rem 0.5rem;
-      border-radius: 0.4rem;
-      font-size: 0.75rem;
-      font-weight: 600;
-    }
     .project-desc {
       color: #94a3b8;
       font-size: 0.85rem;
@@ -297,6 +320,80 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
       color: #475569;
       margin-bottom: 0.75rem;
     }
+    .project-actions {
+      margin-bottom: 1rem;
+    }
+    .btn-members {
+      width: 100%;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: #94a3b8;
+      padding: 0.5rem;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+    .btn-members:hover {
+      background: rgba(255,255,255,0.1);
+      color: white;
+    }
+    .members-dropdown {
+      background: rgba(0,0,0,0.2);
+      border-radius: 0.5rem;
+      padding: 0.75rem;
+      margin-bottom: 1rem;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+    .loading-text, .no-members {
+      color: #64748b;
+      font-size: 0.85rem;
+      text-align: center;
+      padding: 0.5rem;
+    }
+    .members-list-scroll {
+      max-height: 150px;
+      overflow-y: auto;
+    }
+    .member-item {
+      display: flex;
+      align-items: center;
+      padding: 0.5rem;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .member-item:last-child {
+      border-bottom: none;
+    }
+    .member-avatar {
+      width: 30px;
+      height: 30px;
+      background: #3b82f6;
+      color: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      margin-right: 0.75rem;
+      font-weight: 600;
+    }
+    .member-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .member-name {
+      font-size: 0.85rem;
+      color: #e2e8f0;
+    }
+    .member-email {
+      font-size: 0.75rem;
+      color: #64748b;
+    }
+    .member-date {
+      font-size: 0.7rem;
+      color: #475569;
+    }
     .map-preview {
       border-radius: 0.5rem;
       overflow: hidden;
@@ -311,6 +408,8 @@ export class OrganizerDashboardComponent implements OnInit {
   newProject: Project = { name: '', description: '', latitude: 0, longitude: 0, rewardPoints: 10 };
   submitting = false;
   successMsg = '';
+  errorMsg = '';
+  loadingProjects = true;
 
   constructor(
     private api: ApiService,
@@ -328,18 +427,25 @@ export class OrganizerDashboardComponent implements OnInit {
   }
 
   loadProjects() {
+    this.errorMsg = '';
+    this.loadingProjects = true;
     console.log('Loading projects for organizer:', this.currentUser?.id);
     if (this.currentUser?.id) {
       // My Projects
-      this.api.getOrganizerProjects(this.currentUser.id).subscribe(data => {
-        console.log('My projects loaded:', data.length);
-        this.myProjects = data;
+      this.api.getOrganizerProjects(this.currentUser.id).subscribe({
+        next: (data) => {
+          console.log('My projects loaded:', data ? data.length : 0);
+          this.myProjects = data || [];
+          this.loadingProjects = false;
+        },
+        error: (err) => {
+          console.error('Failed to load my projects', err);
+          this.errorMsg = 'Could not load projects. Please try again.';
+          this.loadingProjects = false;
+        }
       });
-      // All Projects
-      this.api.getPublicProjects().subscribe(data => {
-        console.log('Public projects loaded:', data.length);
-        this.allProjects = data;
-      });
+    } else {
+      this.loadingProjects = false;
     }
   }
 
@@ -347,26 +453,85 @@ export class OrganizerDashboardComponent implements OnInit {
     if (!this.currentUser) return;
 
     this.submitting = true;
-    this.newProject.organizerId = this.currentUser.id;
-    this.newProject.organizerName = this.currentUser.name || this.currentUser.username;
-    this.newProject.status = 'APPROVED'; // Force approved for immediate visibility
+    this.errorMsg = '';
 
-    console.log('Submitting project:', this.newProject);
+    // Prepare data
+    const projectToSubmit: Project = {
+      ...this.newProject,
+      organizerId: this.currentUser.id,
+      organizerName: this.currentUser.name || this.currentUser.username,
+      status: 'PENDING'
+    };
 
-    this.api.requestProject(this.newProject).subscribe({
+    // OPTIMISTIC UPDATE: Add to list immediately
+    this.myProjects.push(projectToSubmit);
+
+    // Clear form immediately
+    this.newProject = { name: '', description: '', latitude: 0, longitude: 0, rewardPoints: 10 };
+    this.successMsg = '✨ Project launched! Syncing...';
+
+    // Send to backend
+    this.api.requestProject(projectToSubmit).subscribe({
       next: (saved) => {
-        console.log('Project saved:', saved);
-        this.successMsg = '✨ Project is now LIVE and visible to all members!';
-        this.newProject = { name: '', description: '', latitude: 0, longitude: 0, rewardPoints: 10 };
-        this.loadProjects();
+        // Success
+        this.successMsg = '✨ Project confirmed!';
+
+        // Update the optimistic item with the real one
+        const index = this.myProjects.indexOf(projectToSubmit);
+        if (index !== -1) {
+          this.myProjects[index] = saved;
+        } else {
+          this.myProjects.push(saved);
+        }
+
         this.submitting = false;
         setTimeout(() => this.successMsg = '', 3000);
       },
       error: (err) => {
         console.error('Error saving project:', err);
+        this.successMsg = ''; // Clear success message on error
+        this.errorMsg = err.error?.message || 'Failed to submit project. Please try again.';
+
+        // ROLLBACK
+        const index = this.myProjects.indexOf(projectToSubmit);
+        if (index !== -1) {
+          this.myProjects.splice(index, 1);
+        }
+
         this.submitting = false;
       }
     });
+  }
+
+  // Member View Logic
+  viewingMembers: number | null = null;
+  enrolledMembers: any[] = [];
+  loadingMembers = false;
+
+  toggleMembers(projectId: number) {
+    if (this.viewingMembers === projectId) {
+      this.closeMembers();
+      return;
+    }
+
+    this.viewingMembers = projectId;
+    this.loadingMembers = true;
+    this.enrolledMembers = [];
+
+    this.api.getProjectMembers(projectId).subscribe({
+      next: (data) => {
+        this.enrolledMembers = data;
+        this.loadingMembers = false;
+      },
+      error: () => {
+        this.loadingMembers = false;
+      }
+    });
+  }
+
+  closeMembers() {
+    this.viewingMembers = null;
+    this.enrolledMembers = [];
   }
 
   getMapUrl(project: Project): SafeResourceUrl {

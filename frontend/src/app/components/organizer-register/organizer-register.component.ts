@@ -5,10 +5,10 @@ import { Router, RouterModule } from '@angular/router';
 import { ApiService, User } from '../../services/api.service';
 
 @Component({
-    selector: 'app-organizer-register',
-    standalone: true,
-    imports: [CommonModule, FormsModule, RouterModule],
-    template: `
+  selector: 'app-organizer-register',
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterModule],
+  template: `
     <div class="auth-container">
       <div class="auth-card card-3d">
         <div class="auth-header">
@@ -38,7 +38,8 @@ import { ApiService, User } from '../../services/api.service';
             <input type="password" [(ngModel)]="user.password" name="password" placeholder="Create a password" required>
           </div>
           <button type="submit" class="btn-3d btn-full" [disabled]="loading">
-            {{ loading ? 'Registering...' : 'Register' }}
+            <span *ngIf="loading" class="spinner"></span>
+            {{ redirecting ? 'Redirecting...' : (loading ? 'Registering...' : 'Register') }}
           </button>
         </form>
 
@@ -51,7 +52,7 @@ import { ApiService, User } from '../../services/api.service';
       </div>
     </div>
   `,
-    styles: [`
+  styles: [`
     .auth-container {
       min-height: 100vh;
       display: flex;
@@ -142,35 +143,51 @@ import { ApiService, User } from '../../services/api.service';
       text-decoration: none;
       font-size: 0.85rem;
     }
+    .spinner {
+      display: inline-block;
+      width: 1rem;
+      height: 1rem;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-radius: 50%;
+      border-top-color: #fff;
+      animation: spin 1s ease-in-out infinite;
+      margin-right: 0.5rem;
+      vertical-align: middle;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
     .back-link:hover {
       color: #94a3b8;
     }
   `]
 })
 export class OrganizerRegisterComponent {
-    user: User = { role: 'ORGANIZER' };
-    error = '';
-    success = '';
-    loading = false;
+  user: User = { role: 'ORGANIZER' };
+  error = '';
+  success = '';
+  loading = false;
+  redirecting = false;
 
-    constructor(private api: ApiService, private router: Router) { }
+  constructor(private api: ApiService, private router: Router) { }
 
-    onSubmit() {
-        this.loading = true;
-        this.error = '';
-        this.success = '';
+  onSubmit() {
+    this.loading = true;
+    this.error = '';
+    this.success = '';
 
-        this.api.register(this.user).subscribe({
-            next: () => {
-                this.success = 'Registration successful! Redirecting to login...';
-                setTimeout(() => {
-                    this.router.navigate(['/organizer-login']);
-                }, 2000);
-            },
-            error: (err) => {
-                this.error = err.error?.error || 'Registration failed. Please try again.';
-                this.loading = false;
-            }
-        });
-    }
+    this.api.register(this.user).subscribe({
+      next: () => {
+        this.success = 'Registration successful! Redirecting to login...';
+        this.redirecting = true;
+        setTimeout(() => {
+          this.router.navigate(['/organizer-login']);
+        }, 500);
+      },
+      error: (err) => {
+        this.error = err.error?.error || 'Registration failed. Please try again.';
+        this.loading = false;
+      }
+    });
+  }
 }

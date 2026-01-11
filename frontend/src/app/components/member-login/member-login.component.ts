@@ -29,6 +29,7 @@ import { ApiService } from '../../services/api.service';
             <input type="password" [(ngModel)]="password" name="password" placeholder="Enter your password" required>
           </div>
           <button type="submit" class="btn-3d btn-member btn-full" [disabled]="loading">
+            <span *ngIf="loading" class="spinner"></span>
             {{ loading ? 'Logging in...' : 'Login' }}
           </button>
         </form>
@@ -128,6 +129,20 @@ import { ApiService } from '../../services/api.service';
       color: #64748b;
       text-decoration: none;
       font-size: 0.85rem;
+    }
+    .spinner {
+      display: inline-block;
+      width: 1rem;
+      height: 1rem;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-radius: 50%;
+      border-top-color: #fff;
+      animation: spin 1s ease-in-out infinite;
+      margin-right: 0.5rem;
+      vertical-align: middle;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
     }
     .back-link:hover {
       color: #94a3b8;

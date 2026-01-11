@@ -70,15 +70,11 @@ public class AuthService {
 
         if (userOpt.isPresent()) {
             User user = userOpt.get();
-            System.out.println("User found in DB: " + user.getEmail() + " (Role: " + user.getRole() + ")");
             boolean matches = passwordEncoder.matches(password, user.getPassword());
-            System.out.println("Password match: " + matches);
+
             if (matches) {
                 return user;
             }
-        } else {
-            System.out.println("User NOT found in DB for " + (role == Role.ADMIN ? "username: " : "email: ") + email
-                    + " and role: " + role);
         }
         return null;
     }

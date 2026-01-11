@@ -50,6 +50,7 @@ import { ApiService, User } from '../../services/api.service';
           </div>
 
           <button type="submit" class="btn-3d btn-member btn-full" [disabled]="loading">
+            <span *ngIf="loading" class="spinner"></span>
             {{ loading ? 'Registering...' : 'Register' }}
           </button>
         </form>
@@ -178,6 +179,20 @@ import { ApiService, User } from '../../services/api.service';
       text-decoration: none;
       font-size: 0.85rem;
     }
+    .spinner {
+      display: inline-block;
+      width: 1rem;
+      height: 1rem;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-radius: 50%;
+      border-top-color: #fff;
+      animation: spin 1s ease-in-out infinite;
+      margin-right: 0.5rem;
+      vertical-align: middle;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
     .back-link:hover {
       color: #94a3b8;
     }
@@ -213,9 +228,8 @@ export class MemberRegisterComponent {
     this.api.register(this.user).subscribe({
       next: () => {
         this.success = 'Registration successful! Redirecting to login...';
-        setTimeout(() => {
-          this.router.navigate(['/member-login']);
-        }, 2000);
+        this.success = 'Registration successful! Redirecting to login...';
+        this.router.navigate(['/member-login']);
       },
       error: (err) => {
         this.error = err.error?.error || 'Registration failed. Please try again.';

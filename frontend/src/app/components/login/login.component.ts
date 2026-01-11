@@ -33,10 +33,11 @@ import { ApiService } from '../../services/api.service';
             <label>Password</label>
             <input type="password" [(ngModel)]="password" name="password" placeholder="Enter password" required>
           </div>
-          <button type="submit" class="btn-3d btn-full" [disabled]="loading"
+            <button type="submit" class="btn-3d btn-full" [disabled]="loading"
                   [style.background]="role === 'MEMBER' ? 'linear-gradient(135deg, #60a5fa, #3b82f6)' : 
                                      role === 'ORGANIZER' ? 'linear-gradient(135deg, #4ade80, #22c55e)' : ''">
-            {{ loading ? 'Logging in...' : 'Login' }}
+            <span *ngIf="loading" class="spinner-sm"></span>
+            {{ loading ? 'Authenticating...' : 'Login' }}
           </button>
         </form>
 
@@ -149,6 +150,19 @@ import { ApiService } from '../../services/api.service';
       text-decoration: none;
       font-size: 0.85rem;
     }
+    .spinner-sm {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-radius: 50%;
+      border-top-color: #fff;
+      animation: spin 0.8s linear infinite;
+      margin-right: 8px;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
   `]
 })
 export class LoginComponent {
@@ -176,6 +190,7 @@ export class LoginComponent {
         else if (user.role === 'MEMBER') this.router.navigate(['/member']);
       },
       error: (err) => {
+        console.error('Login failed:', err);
         this.error = err.error?.error || 'Invalid identifier or password';
         this.loading = false;
       }

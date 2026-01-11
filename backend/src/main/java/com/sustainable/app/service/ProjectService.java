@@ -24,7 +24,10 @@ public class ProjectService {
     private MemberProfileRepository memberProfileRepository;
 
     public Project requestProject(Project project) {
-        project.setStatus(ProjectStatus.APPROVED);
+        if (projectRepository.existsByNameAndOrganizerId(project.getName(), project.getOrganizerId())) {
+            throw new RuntimeException("A project with this name already exists in your account");
+        }
+        project.setStatus(ProjectStatus.PENDING);
         return projectRepository.save(project);
     }
 
@@ -79,5 +82,21 @@ public class ProjectService {
 
     public MemberProfile getMemberProfile(Long memberId) {
         return memberProfileRepository.findById(memberId).orElse(null);
+    }
+
+    public List<java.util.Map<String, Object>> getProjectEnrolledUsers(Long projectId) {
+        List<Enrollment> enrollments = enrollmentRepository.findByProjectId(projectId);
+        return enrollments.stream().map(enrollment -> {
+            User user = userRepository.findById(enrollment.getMemberId()).orElse(null);
+            java.util.Map<String, Object> map = new java.util.HashMap<>();
+            if (user != null) {
+                map.put("id", user.getId());
+                map.put("name", user.getName());
+                map.put("email", user.getEmail());
+                map.put("phoneNumber", user.getPhoneNumber());
+                map.put("enrolledAt", enrollment.getEnrolledAt());
+            }
+            return map;
+        }).collect(java.util.stream.Collectors.toList());
     }
 }

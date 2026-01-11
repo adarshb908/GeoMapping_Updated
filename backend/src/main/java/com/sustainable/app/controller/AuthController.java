@@ -1,6 +1,7 @@
 package com.sustainable.app.controller;
 
 import com.sustainable.app.model.*;
+import com.sustainable.app.dto.UserDTO;
 import com.sustainable.app.service.AuthService;
 import com.sustainable.app.service.ProjectService;
 import com.sustainable.app.repository.UserRepository;
@@ -55,31 +56,30 @@ public class AuthController {
             return ResponseEntity.badRequest().body(Map.of("error", "Role is required"));
         }
 
-        System.out.println("Login attempt for email: " + email + " with role: " + roleStr);
         Role role = Role.valueOf(roleStr);
         User user = authService.login(email, password, role);
 
         if (user != null) {
-            System.out.println("Login success for user: " + user.getEmail());
-            // Fetch profile for member/organizer
+            UserDTO dto = new UserDTO(user);
+
+            // Fetch profile for member to populate extra fields
             if (user.getRole() == Role.MEMBER) {
                 MemberProfile profile = projectService.getMemberProfile(user.getId());
-
-                java.util.Map<String, Object> response = new java.util.HashMap<>();
-                response.put("id", user.getId());
-                response.put("name", user.getName() != null ? user.getName() : "Member");
-                response.put("email", user.getEmail());
-                response.put("role", user.getRole());
-                response.put("phoneNumber", user.getPhoneNumber() != null ? user.getPhoneNumber() : "");
-                response.put("locationLat", profile != null ? profile.getLocationLat() : 0);
-                response.put("locationLng", profile != null ? profile.getLocationLng() : 0);
-                response.put("rewardPoints", profile != null ? profile.getRewardPoints() : 0);
-
-                return ResponseEntity.ok(response);
+                if (profile != null) {
+                    dto.setLocationLat(profile.getLocationLat());
+                    dto.setLocationLng(profile.getLocationLng());
+                    dto.setRewardPoints(profile.getRewardPoints());
+                } else {
+                    dto.setLocationLat(0.0);
+                    dto.setLocationLng(0.0);
+                    dto.setRewardPoints(0);
+                }
+            } else if (user.getRole() == Role.ORGANIZER) {
+                // Organizer doesn't need extra profile fields for now, but could add later
             }
-            return ResponseEntity.ok(user);
+
+            return ResponseEntity.ok(dto);
         }
-        System.out.println("Login failed for email: " + email);
         return ResponseEntity.status(401).body(Map.of("error", "Invalid credentials"));
     }
 

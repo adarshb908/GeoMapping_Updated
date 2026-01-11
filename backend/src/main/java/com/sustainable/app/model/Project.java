@@ -3,7 +3,10 @@ package com.sustainable.app.model;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "projects")
+@Table(name = "projects", indexes = {
+        @Index(name = "idx_project_organizer", columnList = "organizerId"),
+        @Index(name = "idx_project_status", columnList = "status")
+})
 public class Project {
 
     @Id
