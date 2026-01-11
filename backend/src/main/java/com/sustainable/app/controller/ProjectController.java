@@ -84,4 +84,50 @@ public class ProjectController {
     public ResponseEntity<List<Map<String, Object>>> getProjectMembers(@PathVariable Long projectId) {
         return ResponseEntity.ok(projectService.getProjectEnrolledUsers(projectId));
     }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<Project> updateProject(@PathVariable Long id, @RequestBody Project project) {
+        try {
+            Project updated = projectService.updateProject(id, project);
+            return ResponseEntity.ok(updated);
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteProject(@PathVariable Long id) {
+        try {
+            projectService.deleteProject(id);
+            return ResponseEntity.ok().build();
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    @GetMapping("/rewards/{memberId}")
+    public ResponseEntity<List<Map<String, Object>>> getMemberRewards(@PathVariable Long memberId) {
+        return ResponseEntity.ok(projectService.getMemberRewardsBreakdown(memberId));
+    }
+
+    @PostMapping("/{projectId}/complete/{memberId}")
+    public ResponseEntity<?> completeEnrollment(@PathVariable Long projectId, @PathVariable Long memberId) {
+        try {
+            projectService.completeEnrollment(projectId, memberId);
+            return ResponseEntity.ok().build();
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    @PostMapping("/{projectId}/evidence/{memberId}")
+    public ResponseEntity<?> uploadEvidence(@PathVariable Long projectId, @PathVariable Long memberId,
+            @RequestBody Map<String, String> body) {
+        try {
+            projectService.uploadEvidence(projectId, memberId, body.get("evidenceUrl"));
+            return ResponseEntity.ok().build();
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
 }

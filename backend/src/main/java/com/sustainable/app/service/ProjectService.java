@@ -27,7 +27,7 @@ public class ProjectService {
         if (projectRepository.existsByNameAndOrganizerId(project.getName(), project.getOrganizerId())) {
             throw new RuntimeException("A project with this name already exists in your account");
         }
-        project.setStatus(ProjectStatus.PENDING);
+        project.setStatus(ProjectStatus.APPROVED);
         return projectRepository.save(project);
     }
 
@@ -95,6 +95,78 @@ public class ProjectService {
                 map.put("email", user.getEmail());
                 map.put("phoneNumber", user.getPhoneNumber());
                 map.put("enrolledAt", enrollment.getEnrolledAt());
+                map.put("completionDate", enrollment.getCompletionDate());
+                map.put("status", enrollment.getStatus());
+                map.put("evidenceUrl", enrollment.getEvidenceUrl());
+            }
+            return map;
+        }).collect(java.util.stream.Collectors.toList());
+    }
+
+    @Transactional
+    public void completeEnrollment(Long projectId, Long memberId) {
+        Enrollment enrollment = enrollmentRepository.findByMemberIdAndProjectId(memberId, projectId)
+                .orElseThrow(() -> new RuntimeException("Enrollment not found"));
+        enrollment.setStatus("COMPLETED");
+        enrollment.setCompletionDate(java.time.LocalDateTime.now());
+        enrollmentRepository.save(enrollment);
+    }
+
+    @Transactional
+    public void uploadEvidence(Long projectId, Long memberId, String evidenceUrl) {
+        Enrollment enrollment = enrollmentRepository.findByMemberIdAndProjectId(memberId, projectId)
+                .orElseThrow(() -> new RuntimeException("Enrollment not found"));
+        enrollment.setEvidenceUrl(evidenceUrl);
+        enrollmentRepository.save(enrollment);
+    }
+
+    @Transactional
+    public Project updateProject(Long projectId, Project updatedProject) {
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> new RuntimeException("Project not found"));
+
+        // Update fields
+        project.setName(updatedProject.getName());
+        project.setDescription(updatedProject.getDescription());
+        project.setLocation(updatedProject.getLocation());
+        project.setLatitude(updatedProject.getLatitude());
+        project.setLongitude(updatedProject.getLongitude());
+        project.setRewardPoints(updatedProject.getRewardPoints());
+        project.setStartDate(updatedProject.getStartDate());
+        project.setEndDate(updatedProject.getEndDate());
+        project.setImageUrl(updatedProject.getImageUrl());
+
+        return projectRepository.save(project);
+    }
+
+    @Transactional
+    public void deleteProject(Long projectId) {
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> new RuntimeException("Project not found"));
+
+        // Delete all enrollments first
+        enrollmentRepository.deleteByProjectId(projectId);
+        enrollmentRepository.flush();
+
+        // Delete the project
+        projectRepository.delete(project);
+        projectRepository.flush();
+    }
+
+    public List<java.util.Map<String, Object>> getMemberRewardsBreakdown(Long memberId) {
+        List<Enrollment> enrollments = enrollmentRepository.findByMemberId(memberId);
+        return enrollments.stream().map(enrollment -> {
+            Project project = projectRepository.findById(enrollment.getProjectId()).orElse(null);
+            java.util.Map<String, Object> map = new java.util.HashMap<>();
+            if (project != null) {
+                map.put("projectId", project.getId());
+                map.put("projectName", project.getName());
+                map.put("projectDescription", project.getDescription());
+                map.put("pointsEarned", enrollment.getPointsEarned());
+                map.put("enrolledAt", enrollment.getEnrolledAt());
+                map.put("status", enrollment.getStatus());
+                map.put("evidenceUrl", enrollment.getEvidenceUrl());
+                map.put("organizerName", project.getOrganizerName());
             }
             return map;
         }).collect(java.util.stream.Collectors.toList());

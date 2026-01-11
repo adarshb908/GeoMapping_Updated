@@ -15,6 +15,9 @@ public class Enrollment {
     private Long projectId;
     private Integer pointsEarned;
     private LocalDateTime enrolledAt;
+    private LocalDateTime completionDate;
+    private String status = "IN_PROGRESS"; // IN_PROGRESS, COMPLETED
+    private String evidenceUrl; // URL or base64 for proof of work image
 
     public Enrollment() {
         this.enrolledAt = LocalDateTime.now();
@@ -59,5 +62,29 @@ public class Enrollment {
 
     public void setEnrolledAt(LocalDateTime enrolledAt) {
         this.enrolledAt = enrolledAt;
+    }
+
+    public LocalDateTime getCompletionDate() {
+        return completionDate;
+    }
+
+    public void setCompletionDate(LocalDateTime completionDate) {
+        this.completionDate = completionDate;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public String getEvidenceUrl() {
+        return evidenceUrl;
+    }
+
+    public void setEvidenceUrl(String evidenceUrl) {
+        this.evidenceUrl = evidenceUrl;
     }
 }

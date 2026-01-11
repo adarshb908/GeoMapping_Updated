@@ -96,4 +96,26 @@ public class AuthController {
     public ResponseEntity<List<User>> getAllUsers() {
         return ResponseEntity.ok(userRepository.findAll());
     }
+
+    @PutMapping("/profile/{userId}")
+    public ResponseEntity<?> updateProfile(@PathVariable Long userId, @RequestBody Map<String, Object> payload) {
+        try {
+            User updatedUser = authService.updateProfile(userId, payload);
+            UserDTO dto = new UserDTO(updatedUser);
+
+            // Fetch updated profile for member
+            if (updatedUser.getRole() == Role.MEMBER) {
+                MemberProfile profile = projectService.getMemberProfile(updatedUser.getId());
+                if (profile != null) {
+                    dto.setLocationLat(profile.getLocationLat());
+                    dto.setLocationLng(profile.getLocationLng());
+                    dto.setRewardPoints(profile.getRewardPoints());
+                }
+            }
+
+            return ResponseEntity.ok(dto);
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
 }

@@ -26,6 +26,9 @@ export interface Project {
   organizerName?: string;
   rewardPoints?: number;
   status?: 'PENDING' | 'APPROVED' | 'REJECTED';
+  startDate?: string;
+  endDate?: string;
+  imageUrl?: string;
 }
 
 export interface Enrollment {
@@ -34,6 +37,9 @@ export interface Enrollment {
   projectId: number;
   pointsEarned: number;
   enrolledAt?: string;
+  completionDate?: string;
+  status?: string;
+  evidenceUrl?: string;
 }
 
 @Injectable({
@@ -141,5 +147,34 @@ export class ApiService {
   }
   getProjectMembers(projectId: number): Observable<any[]> {
     return this.http.get<any[]>(`${this.apiUrl}/projects/${projectId}/members`);
+  }
+
+  updateProject(projectId: number, project: Project): Observable<Project> {
+    return this.http.put<Project>(`${this.apiUrl}/projects/${projectId}`, project);
+  }
+
+  deleteProject(projectId: number): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/projects/${projectId}`);
+  }
+
+  getMemberRewards(memberId: number): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/projects/rewards/${memberId}`);
+  }
+
+  updateProfile(userId: number, profileData: any): Observable<User> {
+    return this.http.put<User>(`${this.apiUrl}/auth/profile/${userId}`, profileData).pipe(
+      tap(updatedUser => {
+        localStorage.setItem('user', JSON.stringify(updatedUser));
+        this.userSubject.next(updatedUser);
+      })
+    );
+  }
+
+  completeEnrollment(projectId: number, memberId: number): Observable<any> {
+    return this.http.post(`${this.apiUrl}/projects/${projectId}/complete/${memberId}`, {});
+  }
+
+  uploadEvidence(projectId: number, memberId: number, evidenceUrl: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/projects/${projectId}/evidence/${memberId}`, { evidenceUrl });
   }
 }

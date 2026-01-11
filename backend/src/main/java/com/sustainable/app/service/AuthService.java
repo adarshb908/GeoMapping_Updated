@@ -82,4 +82,41 @@ public class AuthService {
     public boolean checkEmailExists(String email, Role role) {
         return userRepository.findByEmailAndRole(email, role).isPresent();
     }
+
+    @Transactional
+    public User updateProfile(Long userId, java.util.Map<String, Object> payload) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        // Update basic user fields
+        if (payload.containsKey("name")) {
+            user.setName((String) payload.get("name"));
+        }
+        if (payload.containsKey("email")) {
+            user.setEmail((String) payload.get("email"));
+        }
+        if (payload.containsKey("phoneNumber")) {
+            user.setPhoneNumber((String) payload.get("phoneNumber"));
+        }
+
+        User savedUser = userRepository.save(user);
+
+        // Update role-specific profile
+        if (user.getRole() == Role.MEMBER) {
+            MemberProfile profile = memberProfileRepository.findById(userId)
+                    .orElseThrow(() -> new RuntimeException("Member profile not found"));
+
+            if (payload.containsKey("locationLat")) {
+                profile.setLocationLat(Double.valueOf(payload.get("locationLat").toString()));
+            }
+            if (payload.containsKey("locationLng")) {
+                profile.setLocationLng(Double.valueOf(payload.get("locationLng").toString()));
+            }
+
+            memberProfileRepository.save(profile);
+        }
+        // Note: Organizer profile has no additional fields to update currently
+
+        return savedUser;
+    }
 }
